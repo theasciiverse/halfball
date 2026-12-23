@@ -13,4 +13,3 @@
   - play over the network (iroh)
   - FooBillard's own sounds and the three music tracks, once the license of
     each sound file has been looked up
-  - catalog entry, preview recording, release workflow

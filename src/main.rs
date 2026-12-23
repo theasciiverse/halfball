@@ -11,7 +11,6 @@ use ratatui::style::Color;
 use std::io::{self, Write};
 use std::time::{Duration, Instant, SystemTime};
 
-const FRAME: Duration = Duration::from_millis(16);
 const SNAPSHOT_EVERY: Duration = Duration::from_secs(1);
 
 const HELP: &str = "halfball [--game G] [--cpu L | --two | --watch] [--table F] [options]
@@ -29,6 +28,7 @@ FooBillard's physics, rules and computer player.
   --half      draw with half blocks, for fonts without sextants and wedges
   --demo      the computers play game after game, in all views
   --mute      no sound
+  --fps N     draw at most N pictures a second (5 to 60), for slow connections
   --seed N    fixed random seed
 
 Keys are listed in the game under How to play (or ?).
@@ -95,18 +95,22 @@ fn main() -> io::Result<()> {
         return still_frame(app, &path, Rect::new(0, 0, w, h), at, &after("--keys").unwrap_or_default());
     }
 
+    let fps: f64 = match after("--fps") {
+        Some(v) => v.parse().ok().filter(|f| (5.0..=60.0).contains(f)).unwrap_or_else(|| fail("--fps takes a number from 5 to 60")),
+        None => 60.0,
+    };
     let mut terminal = ratatui::init();
     execute!(io::stdout(), EnableMouseCapture)?;
     let size = terminal.size()?;
     log::info!("terminal {}x{}", size.width, size.height);
     let mut pads = Pads::new();
-    let result = run(&mut terminal, &mut app, &mut pads);
+    let result = run(&mut terminal, &mut app, &mut pads, Duration::from_secs_f64(1.0 / fps));
     let _ = execute!(io::stdout(), DisableMouseCapture);
     ratatui::restore();
     result
 }
 
-fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App, pads: &mut Pads) -> io::Result<()> {
+fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App, pads: &mut Pads, frame: Duration) -> io::Result<()> {
     let mut last = Instant::now();
     let mut snapshot = Instant::now();
     let mut area = Rect::default();
@@ -117,7 +121,7 @@ fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App, pads: &mut Pads) 
             app.draw(area, f.buffer_mut())
         })?;
         let drew = began.elapsed();
-        let deadline = began + FRAME;
+        let deadline = began + frame;
         // at least one look at the input, however long drawing took
         loop {
             let wait = deadline.saturating_duration_since(Instant::now());
@@ -138,7 +142,7 @@ fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App, pads: &mut Pads) 
             }
         }
         let now = Instant::now();
-        let dt = now.duration_since(last).as_secs_f64().min(0.1);
+        let dt = now.duration_since(last).as_secs_f64().min(0.25);
         last = now;
         pads.poll(app, dt);
         if app.quit {

@@ -59,6 +59,7 @@ cargo run --release
 cargo run --release -- --demo                      # computers, all games, all views
 cargo test --release
 RUST_LOG=halfball=debug cargo run --release 2>halfball.log
+asciiverse/record-preview.sh                       # the 100x30 catalog preview
 target/release/halfball --seed 5 --still a.ppm --size 100x30 --watch --at 40 && tools/still.py a.ppm a.png
 ```
 
