@@ -1,0 +1,29 @@
+[package]
+name = "halfball"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-2.0-only"
+repository = "https://github.com/theasciiverse/halfball"
+description = "Half Ball: 8-ball, 9-ball, carom and snooker in the terminal, with FooBillard's physics, rules and computer player. Rust + Ratatui"
+
+# GPL-2.0-only: no dependency may be Apache-2.0 only. That rules out rodio
+# (its cpal is), so sound goes through miniaudio (vendor/, public domain or
+# MIT-0). tools/licenses.sh checks.
+[dependencies]
+ratatui = "0.30"
+log = "0.4"
+env_logger = "0.11"
+gilrs = { version = "0.11", optional = true, default-features = false, features = ["xinput"] }
+
+[build-dependencies]
+cc = "1"
+
+[features]
+default = ["gamepad"]
+gamepad = ["dep:gilrs"]
+
+[profile.release]
+debug = 1
+
+[profile.dev]
+opt-level = 2
